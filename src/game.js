@@ -8,20 +8,11 @@ const GEM = 5;
 const BANDS = [[0, 'Shallow water. Plenty of creek left below.'], [151, 'A respectable dive.'], [251, 'Deeper than the SLC lights reach.'], [351, 'You clearly know this campus.'], [451, 'Remarkable. The goose is impressed.']];
 let ROUND = [], i = 0, depth = 0, results = [], ends = 0, timer = 0, state = 'home', beepAt = 0, pending = null, run = 0;
 const set = Object.assign({ low: false, vivid: false, confirm: true, clear: false }, load('settings', {}));
-const blank = { dives: 0, best: 0, total: 0, gems: 0 };
-const daily = Object.assign({ ...blank, streak: 0, longest: 0, last: 0 }, load('daily-stats', {})), free = Object.assign({ ...blank }, load('unlimited-stats', {}));
 let mode = 'daily', today = 0;
 // ---- the daily dive: the same 7 prompts for everyone, changing at midnight in Waterloo
 const dayNumber = () => { const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 21)) / 864e5); }; // Dec 22, 2026 is dive 1
-function shuffle(list, seed) { const a = [...list]; let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; }
-function dailyRound(day) { // each group runs through all of its prompts before any comes back
-  const pick = [0, 1, 2, 3, 4, 5, 6].map(s => { const ids = QUESTIONS.filter(q => q.slot === s).sort((a, b) => a.id < b.id ? -1 : 1), n = ids.length; return shuffle(ids, s * 7919 + 17)[((day % n) + n) % n]; });
-  return shuffle(pick, day * 104729 + 3);
-}
-const saved = () => { const d = load('daily', null); return d && d.day === dayNumber() && Array.isArray(d.results) && fits(d) ? d : null; };
-// A saved dive keeps the prompts it began with. If an update removed one of them, today's dive starts over.
-const roundOf = d => d.ids ? d.ids.map(id => QUESTIONS.find(q => q.id === id)) : dailyRound(d.day);
-const fits = d => { const r = roundOf(d); return r.length === 7 && r.every(Boolean) && d.results.every((n, k) => n === null || r[k].answers.some(a => a.n === n)); };
+const dailyRound = day => SCHEDULE[(((day - 1) % SCHEDULE.length) + SCHEDULE.length) % SCHEDULE.length].split(' ').map(id => QUESTIONS.find(q => q.id === id)); // planned by make_schedule.py
+for (const k of ['daily', 'daily-stats', 'unlimited-stats']) try { localStorage.removeItem('uwk-' + k); } catch {} // scores and streaks are no longer kept
 // ---- choosing prompts: one from each of the 7 slots, and nothing repeats until its slot runs out
 let seen = load('seen', {});
 function draw() {
@@ -75,21 +66,16 @@ function toast(s) { $('toast').textContent = s; $('toast').classList.add('on'); 
 // ---- dialogs
 const open = d => { d.showModal(); d.querySelector('h2').focus(); d.scrollTop = 0; };
 document.querySelectorAll('dialog').forEach(d => { d.querySelector('.x').onclick = () => d.close(); d.addEventListener('click', e => { if (e.target === d) d.close(); }); });
-const MENU = [['Daily Dive', () => home()], ['Unlimited', () => begin('unlimited')], ['My dives', myDives], ['Settings', () => openSettings()], ['Wardrobe', () => openHats()], ['FAQ', faq]];
+const MENU = [['Daily Dive', () => home()], ['Unlimited', () => begin('unlimited')], ['Settings', () => openSettings()], ['Wardrobe', () => openHats()], ['FAQ', faq]];
 $('menu').onclick = () => { $('mgrid').replaceChildren(...MENU.map(([n, f], k) => { const b = el('button', k ? '' : 'on', n); b.type = 'button'; b.onclick = () => { $('dmenu').close(); f(); }; return b; })); open($('dmenu')); };
 function info(title, nodes) { $('h1i').textContent = title; $('ibody').replaceChildren(...nodes); open($('dinfo')); }
-function myDives() {
-  const list = rows => { const d = el('dl'); for (const [a, b] of rows) d.append(el('dt', '', a), el('dd', '', b)); return d; }, base = s => [['Dives finished', s.dives], ['Deepest dive', fmt(s.best) + 'm'], ['Average dive', fmt(s.dives ? s.total / s.dives : 0) + 'm'], ['One in a Krillion finds', s.gems]];
-  info('My dives', [el('h3', '', 'Daily Dive'), list([['Current streak', streak()], ['Longest streak', daily.longest], ...base(daily)]), el('h3', '', 'Unlimited'), list(base(free))]);
-}
-function faq() { info('FAQ', [['Where do the answers come from?', 'Mostly official University of Waterloo web pages, such as the campus map, program list and Food Services locations. Off-campus places come from Overture Maps, an open map dataset, and some food, housing and city prompts use other local listings.'], ['How is rarity decided?', 'By hand. The tiers are a best guess and are still being reviewed.'], ['Why wasn’t my answer recognized?', 'The game accepts nicknames, missing words and small spelling mistakes, but the answer may be missing from its list. Clubs, restaurants and co-op employers change often, so those lists are the most likely to have gaps.'], ['How do the two modes work?', `The Daily Dive gives everyone the same 7 prompts and changes at midnight, Waterloo time. You get one try a day, and it counts toward your streak. Unlimited uses all ${QUESTIONS.length} prompts in the question bank, and you can play it as often as you like.`], ['Will I see the same prompts again?', 'Each dive takes one prompt from each of 7 groups. In Unlimited, a prompt only comes back once you’ve seen all or nearly all of its group.'], ['How do I unlock hats?', 'Finish the Daily Dive several days in a row. Hats stay unlocked if your streak ends.'], ['Where does the score curve come from?', 'It’s an estimate. It shows what a typical spread of scores would look like. Comparing you with real players needs a server that collects scores, and the game doesn’t have one yet.'], ['What is “Too Clever”?', 'An answer that feels obscure, although many people think of it.'], ['Is this official?', 'No. It is a fan project inspired by Krillion (krillion.io), which is made by someone else.']].flatMap(([q, a]) => [el('h3', '', q), el('p', '', a)])); }
+function faq() { info('FAQ', [['Where do the answers come from?', 'Mostly official University of Waterloo web pages, such as the campus map, program list and Food Services locations. Off-campus places come from Overture Maps, an open map dataset, and some food, housing and city prompts use other local listings.'], ['How is rarity decided?', 'By hand. The tiers are a best guess and are still being reviewed.'], ['Why wasn’t my answer recognized?', 'The game accepts nicknames, missing words and small spelling mistakes, but the answer may be missing from its list. Clubs, restaurants and co-op employers change often, so those lists are the most likely to have gaps.'], ['How do the two modes work?', `The Daily Dive gives everyone the same 7 prompts and changes at midnight, Waterloo time. You can replay it as often as you like that day. Unlimited uses all ${QUESTIONS.length} prompts in the question bank, and you can play it as often as you like.`], ['Will I see the same prompts again?', 'In the Daily Dive, a prompt stays away for at least 12 days, and prompts with similar answers never come up on the same day or two days in a row. In Unlimited, a prompt only comes back once you’ve seen all or nearly all of its group.'], ['Does the game save my scores?', 'No. Each dive starts fresh, so copy your result if you want to keep it. Your settings and hat are remembered on this device, and so are the prompts you’ve seen in Unlimited.'], ['Where does the score curve come from?', 'It’s an estimate. It shows what a typical spread of scores would look like. Comparing you with real players needs a server that collects scores, and the game doesn’t have one yet.'], ['What is “Too Clever”?', 'An answer that feels obscure, although many people think of it.'], ['Is this official?', 'No. It is a fan project inspired by Krillion (krillion.io), which is made by someone else.']].flatMap(([q, a]) => [el('h3', '', q), el('p', '', a)])); }
 const SETTINGS = [['low', 'Low-power mode', 'Fewer background animations.'], ['vivid', 'Colourblind mode', 'Brighter tier colours that are easier to tell apart.'], ['confirm', 'Answer corrections', 'Shows a corrected spelling before scoring. Off accepts it right away.'], ['clear', 'Clear rejected entries', 'Empties the answer box after a failed try.']];
 function apply() { Scene.low(set.low); document.body.classList.toggle('lowp', set.low); Scene.dress(hat); }
 function openSettings() { $('slist').replaceChildren(...SETTINGS.map(([k, n, d]) => { const r = el('div', 'set'), l = el('div'), b = el('button'); l.append(el('b', '', n), el('small', '', d)); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', n); const draw = () => { b.textContent = set[k] ? 'On' : 'Off'; b.setAttribute('aria-checked', set[k]); }; b.onclick = () => { set[k] = !set[k]; save('settings', set); apply(); draw(); }; draw(); r.append(l, b); return r; })); open($('dset')); }
-const HATS = [['captain', 'Captain', 0], ['toque', 'Toque', 5], ['hardhat', 'Hard hat', 14], ['grad', 'Grad cap', 30]];
-const owned = k => HATS.some(h => h[0] === k && daily.longest >= h[2]);
-if (!owned(hat)) hat = 'captain';
-function openHats() { $('hgrid').replaceChildren(...HATS.map(([k, n, s]) => { const b = el('button', k === hat ? 'on' : ''), c = el('canvas'); b.type = 'button'; b.setAttribute('aria-pressed', k === hat); Scene.hatPicture(c, k); b.append(c, n, el('small', '', !s ? 'Yours from the start' : owned(k) ? 'Unlocked' : `${s}-day streak`)); b.disabled = !owned(k); b.onclick = () => { hat = k; save('hat', k); apply(); $('hgrid').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; return b; })); open($('dhat')); }
+const HATS = [['captain', 'Captain'], ['toque', 'Toque'], ['hardhat', 'Hard hat'], ['grad', 'Grad cap']];
+if (!HATS.some(h => h[0] === hat)) hat = 'captain';
+function openHats() { $('hgrid').replaceChildren(...HATS.map(([k, n]) => { const b = el('button', k === hat ? 'on' : ''), c = el('canvas'); b.type = 'button'; b.setAttribute('aria-pressed', k === hat); Scene.hatPicture(c, k); b.append(c, n); b.onclick = () => { hat = k; save('hat', k); apply(); $('hgrid').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; return b; })); open($('dhat')); }
 $('gear').onclick = openSettings; $('hats').onclick = openHats;
 
 // ---- the dive
@@ -97,23 +83,14 @@ const hud = m => { $('depth').textContent = fmt(m) + 'm'; };
 function pips() { $('pips').replaceChildren(...ROUND.map((_, n) => { const e = el('i'), r = results[n]; if (r) e.style.background = r.tier ? tint(r.tier) : '#5b5a50'; else if (n === i) e.className = 'now'; return e; })); $('count').textContent = `Prompt ${i + 1} of ${ROUND.length}`; }
 const points = () => results.reduce((s, r) => s + r.pts, 0);
 function countUp(a, b) { const s = performance.now(), id = run; (function f(n) { if (id !== run) return; const k = set.low ? 1 : Math.min(1, (n - s) / 700); $('score').textContent = Math.round(a + (b - a) * k); if (k < 1) requestAnimationFrame(f); })(s); }
-const streak = () => dayNumber() - daily.last <= 1 ? daily.streak : 0; // a missed day ends it
 function home() {
-  run++; clearInterval(timer); state = 'home'; mode = 'daily'; Scene.reset(); show('home'); const d = saved(), n = streak();
-  $('begin').textContent = !d ? '▼ Begin descent ▼' : d.results.length < 7 ? '▼ Resume your dive ▼' : 'See today’s results'; $('dayno').textContent = `Daily Dive #${dayNumber()}`;
-  $('streak').textContent = d && d.results.length === 7 && daily.last === d.day ? `Done for today · streak ${n}` : `Daily streak ${n}`;
+  run++; clearInterval(timer); state = 'home'; mode = 'daily'; Scene.reset(); show('home'); $('dayno').textContent = `Daily Dive #${dayNumber()}`;
 }
 function begin(m) {
   run++; clearInterval(timer); Sound.start(); mode = m; results = []; depth = 0; i = 0; Scene.reset(); hud(0); $('score').textContent = 0;
-  if (m === 'daily') {
-    const d = saved(); today = dayNumber(); ROUND = d ? roundOf(d) : dailyRound(today);
-    if (d) d.results.slice(0, 7).forEach((n, k) => { const a = ROUND[k].answers.find(x => x.n === n) || null, tier = a && TIERS[a.t]; results.push({ a, tier, pts: tier ? tier.pts : 0 }); });
-    i = results.length; depth = points() * METRES_PER_POINT; hud(depth); $('score').textContent = points();
-    if (i === ROUND.length) return over(); if (depth) { let m = 0; Scene.goto(depth, results.filter(r => r.pts).map(r => ({ m: m += r.pts * METRES_PER_POINT, c: tint(r.tier) }))); }
-  } else ROUND = draw();
+  if (m === 'daily') { today = dayNumber(); ROUND = dailyRound(today); } else ROUND = draw();
   state = 'wait'; show('play'); prompt();
 }
-const keep = () => { if (mode === 'daily') save('daily', { day: today, ids: ROUND.map(q => q.id), results: results.map(r => r.a ? r.a.n : null) }); };
 function prompt() {
   const q = ROUND[i], id = run; state = 'wait'; pending = null; Scene.clear(); Sound.prompt(); pips(); layout();
   $('reveal').hidden = true; $('next').hidden = true; $('form').hidden = true; $('msg').textContent = ''; $('wait').hidden = false;
@@ -149,19 +126,14 @@ function dive(a) {
   Scene.drop({ m: depth, label: `“${short}” ▼`, color: tint(tier), seconds: [1.9, 1.6, 1.6, 1.8, 2.3, 2.6][a.t], even: a.t === 0, move: hud,
     tiers: TIERS.map((t, n) => ({ m: start + t.pts * METRES_PER_POINT, n: t.name, p: t.pts, c: tint(t), k: n })),
     line: l => { if (l.k < a.t) Sound.line(l.k); },
-    done: () => { if (id !== run) return; results.push({ a, tier, pts: tier.pts }); keep(); Sound.land(a.t); Scene.slam(tint(tier), tier.pts); Scene.cheer(tint(tier), [6, 8, 14, 24, 40, 70][a.t]); countUp(was, points()); reveal(tier, `“${a.n}”`, `+${tier.pts} pts · sink ${fmt(tier.pts * METRES_PER_POINT)}m`, `${tier.line} You caught a ${tier.catch}.`); } });
+    done: () => { if (id !== run) return; results.push({ a, tier, pts: tier.pts }); Sound.land(a.t); Scene.slam(tint(tier), tier.pts); Scene.cheer(tint(tier), [6, 8, 14, 24, 40, 70][a.t]); countUp(was, points()); reveal(tier, `“${a.n}”`, `+${tier.pts} pts · sink ${fmt(tier.pts * METRES_PER_POINT)}m`, `${tier.line} You caught a ${tier.catch}.`); } });
 }
-function nothing() { clearInterval(timer); const text = $('guess').value.trim(); state = 'dive'; $('guess').blur(); $('qpanel').hidden = true; $('form').hidden = true; $('msg').textContent = ''; Sound.fail(); results.push({ a: null, tier: null, pts: 0 }); keep(); Scene.rest(); reveal(null, text ? `“${text}”` : 'No answer', '+0 pts', `The air ran out. ${ROUND[i].answers.reduce((a, b) => b.t < a.t ? b : a).n} would have counted.`); }
+function nothing() { clearInterval(timer); const text = $('guess').value.trim(); state = 'dive'; $('guess').blur(); $('qpanel').hidden = true; $('form').hidden = true; $('msg').textContent = ''; Sound.fail(); results.push({ a: null, tier: null, pts: 0 }); Scene.rest(); reveal(null, text ? `“${text}”` : 'No answer', '+0 pts', `The air ran out. ${ROUND[i].answers.reduce((a, b) => b.t < a.t ? b : a).n} would have counted.`); }
 function reveal(tier, name, pts, line) {
   state = 'reveal'; pips(); Scene.portrait($('rart'), tier && tier.key); $('rtier').textContent = tier ? tier.name : 'Nothing landed'; $('rtier').style.color = tier ? tint(tier) : '#ffb199';
   $('rname').textContent = name; $('rpts').textContent = pts; $('rline').textContent = line; $('reveal').hidden = false; $('next').hidden = false; $('next').textContent = i === ROUND.length - 1 ? 'See results ▼' : 'Descend ▼'; $('rtier').focus({ preventScroll: true }); layout();
 }
 function next() { if (state !== 'reveal') return; if (++i < ROUND.length) prompt(); else over(); }
-function record() {
-  const s = mode === 'daily' ? daily : free; s.dives++; s.total += depth; s.best = Math.max(s.best, depth); s.gems += results.filter(r => r.a && r.a.t === GEM).length;
-  if (mode === 'daily') { s.streak = s.last === today - 1 ? s.streak + 1 : 1; s.longest = Math.max(s.longest, s.streak); s.last = today; }
-  save(mode + '-stats', s);
-}
 // ---- the score curve. ODDS is an assumed chance of each result on one prompt: [points, chance].
 // To use real scores later, replace SPREAD with counts of players at 0, 5, 10 ... 700 points.
 const ODDS = [[0, .08], [10, .17], [15, .1], [30, .24], [60, .23], [85, .15], [100, .03]];
@@ -181,7 +153,7 @@ function bell(pts) {
 }
 addEventListener('resize', () => { if (state === 'end') bell(points()); });
 function over() {
-  state = 'end'; Scene.clear(); show('end'); Sound.finish(); const pts = points(); if (mode !== 'daily' || daily.last !== today) record();
+  state = 'end'; Scene.clear(); show('end'); Sound.finish(); const pts = points();
   $('etotal').textContent = pts; $('edeep').textContent = `-${fmt(depth)}m`; $('ezone').textContent = zoneAt(depth).name;
   const pic = t => { const c = el('canvas'); Scene.portrait(c, t && t.key); return c; };
   $('elog').replaceChildren(...[0, 25, 50, 75, 100].map(v => { const g = el('div', 'g'); g.style.top = v * 1.78 + 'px'; g.append(el('span', '', v ? '-' + v : '0m')); return g; }), ...results.map((r, n) => { const c = el('div', 'c'), l = el('i'), p = pic(r.tier), k = r.tier ? tint(r.tier) : 'transparent'; l.style.height = r.pts + '%'; l.style.background = `linear-gradient(transparent, ${k})`; p.style.setProperty('--c', k); p.style.top = r.pts + '%'; c.append(l, p, el('span', '', n + 1)); return c; }));
@@ -189,8 +161,8 @@ function over() {
   $('ebands').replaceChildren(...BANDS.map((b, n) => { const li = el('li', b === at ? 'on' : ''), z = TIERS[[0, 2, 3, 4, 5][n]], r = el('span', '', n === BANDS.length - 1 ? b[0] + '+' : `${b[0]}-${BANDS[n + 1][0] - 1}`), p = pic(z); r.style.color = tint(z); p.style.setProperty('--c', tint(z)); li.append(p, r, el('span', '', b[1])); return li; }));
   $('elist').replaceChildren(...results.map((r, n) => { const q = ROUND[n], d = el('details'), h = el('summary'), m = el('span'), v = el('span', '', r.pts), all = el('div', 'all'); m.append(el('small', '', q.q), r.a ? r.a.n : 'No answer'); v.style.color = r.tier ? tint(r.tier) : '#c4c1ae'; h.append(pic(r.tier), m, v); d.append(h, all);
     d.ontoggle = () => { if (!d.open || all.firstChild) return; for (let t = GEM; t >= 0; t--) { const p = el('p'), b = el('b', '', `${TIERS[t].name} (${TIERS[t].pts}): `); b.style.color = tint(TIERS[t]); p.append(b, q.answers.filter(x => x.t === t).map(x => x.n).join(', ')); all.append(p); } }; return d; }));
-  $('emode').textContent = mode === 'daily' ? `Daily Dive #${today} complete` : 'Unlimited dive complete'; $('again').textContent = mode === 'daily' ? 'Play Unlimited' : 'Dive again'; const b = mode === 'daily' ? daily : free, avg = b.dives ? b.total / b.dives / 10 : 0;
-  $('ebook').textContent = (mode === 'daily' ? `Streak ${streak()} · ` : '') + `Played ${b.dives} · Average ${fmt(avg)} · Best ${fmt(b.best / 10)}` + (mode === 'daily' ? '. A new dive opens at midnight, Waterloo time.' : '');
+  $('emode').textContent = mode === 'daily' ? `Daily Dive #${today} complete` : 'Unlimited dive complete'; $('again').textContent = mode === 'daily' ? 'Play Unlimited' : 'Dive again';
+  $('ebook').textContent = mode === 'daily' ? 'A new dive opens at midnight, Waterloo time.' : '';
   $('end').querySelector('.scroll').scrollTop = 0; $('etotal').focus({ preventScroll: true });
 }
 async function copy(btn, text) { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { const a = el('textarea'); a.value = text; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove(); } toast(ok ? 'Copied. Paste it anywhere.' : 'Copying is blocked here.'); }

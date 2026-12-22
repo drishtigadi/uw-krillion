@@ -8,11 +8,11 @@ Open `index.html` in any browser to play. It is one file and needs no internet c
 - `build_questions.py`: the question bank. Edit answers and tiers here
 - `bank_more.py`, `bank_extra.py` and `bank_food.py`: the wider bank. `bank_food.py` has one master list of off-campus places that feeds every food and city prompt. Each prompt has a slot from 0 to 6, and a dive takes one from each slot
 
-There are two modes. The Daily Dive picks the same 7 prompts for everyone from the date in Waterloo. Unlimited draws from the whole bank.
+There are two modes. The Daily Dive picks the same 7 prompts for everyone from the date in Waterloo. `make_schedule.py` plans it for three years: a prompt stays away for at least 12 days, and prompts that share many answers never come up on the same day or two days in a row. Unlimited draws from the whole bank.
 
 - `src/`: game code, styles, artwork and sound. The name is set at the top of `src/game.js`
 
-After an edit, run `python3 build_questions.py`, `python3 build.py`, then `node test.js`.
+After an edit, run `python3 build_questions.py`, `python3 make_schedule.py`, `python3 build.py`, then `node test.js`.
 
 Off-campus place names and addresses were checked against Overture Maps (December 2026 release, overturemaps.org).
 

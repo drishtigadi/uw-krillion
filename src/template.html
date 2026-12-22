@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UW Krillion</title>
+<meta name="claude:search" content="UW Krillion is an unofficial fan-made trivia game about the University of Waterloo. A goose in a yellow submarine dives deeper into a pixel-art creek when the player gives rarer answers. Two modes: a Daily Dive of seven prompts that is the same for everyone, and Unlimited, which draws from all 116 prompts. An estimated score curve appears at the end. A daily trivia game in the style of rare-answer games such as Krillion.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a1e">
+<meta name="robots" content="noindex">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas><canvas id="over" aria-hidden="true"></canvas><div id="lines" aria-hidden="true"></div>
+<div id="app">
+  <header id="hud" hidden>
+    <div class="chip"><span>Depth</span><b id="depth">0m</b></div>
+    <div id="mid"><div id="pips" aria-hidden="true"></div><span id="count"></span></div>
+    <div class="chip end"><span>Score</span><b id="score">0</b></div>
+  </header>
+  <button id="menu" class="ico" type="button" aria-label="Open menu"></button>
+  <div id="side"><button id="mute" class="ico" type="button"></button><button id="gear" class="ico" type="button" aria-label="Open settings"></button><button id="hats" class="ico" type="button" aria-label="Open wardrobe"></button></div>
+
+  <main id="home" class="screen">
+    <div class="title"><h1></h1><p class="sub" id="dayno"></p></div>
+    <div class="dock">
+      <button id="how" class="link" type="button" aria-expanded="false" aria-controls="howto">▸ How to play</button>
+      <div id="howto" hidden>
+        <p>Name one thing for each of the 7 prompts. You have 25 seconds of air per prompt.</p>
+        <p>Rare answers score more. Every point takes the submarine 10 metres down, and 700 points reaches the bottom.</p>
+        <p>If an answer isn't recognized, try again until the air runs out.</p>
+        <ul id="rtiers"></ul>
+      </div>
+      <button id="begin" class="big" type="button">▼ Begin descent ▼</button>
+      <div class="row"><span id="streak"></span><div class="minis"><button type="button" id="unlimited">Play Unlimited</button></div></div>
+      <p class="legal"></p>
+    </div>
+  </main>
+
+  <main id="play" class="screen" hidden>
+    <section class="panel" id="qpanel"><p class="gold" id="cat"></p><h2 id="prompt" tabindex="-1"></h2><p id="hint"></p></section>
+    <section id="reveal" hidden><canvas id="rart" aria-hidden="true"></canvas><h2 id="rtier" tabindex="-1"></h2><p id="rname"></p><p id="rpts"></p><p id="rline"></p></section>
+    <div id="foot">
+      <p id="msg" role="status" aria-live="polite"></p>
+      <p id="wait" class="pill" hidden></p>
+      <form id="form" autocomplete="off">
+        <div id="clock" role="timer" aria-label="Seconds left"><i id="hand"></i><b id="secs">25</b></div>
+        <div id="box"><input id="guess" type="text" aria-label="Your answer" placeholder="type one answer…" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><div id="air"><i></i></div></div>
+        <button id="dive" type="submit">Dive</button>
+      </form>
+      <button id="next" type="button" hidden>Descend ▼</button>
+    </div>
+  </main>
+
+  <main id="end" class="screen" hidden>
+    <section class="panel scroll">
+      <p class="gold" id="emode"></p>
+      <div class="ehead"><h2 id="etotal" tabindex="-1"></h2><p><b id="edeep"></b><span id="ezone"></span></p></div>
+      <div id="bell"></div><p id="bellsay" aria-live="off"></p><p class="small">Estimated curve. It isn’t based on real players yet.</p>
+      <h3>Dive log <small>deeper = rarer</small></h3><div id="elog"></div>
+      <h3>The bearing</h3><ul id="ebands"></ul>
+      <h3>The catch</h3><p class="small">Tap a round to see its answers.</p><div id="elist"></div>
+      <h3>Logbook</h3><p id="ebook"></p>
+      <p class="legal"></p>
+    </section>
+    <div class="two"><button id="share" class="big" type="button">Share result</button><button id="again" class="big alt" type="button">Dive again</button></div>
+  </main>
+</div>
+
+<dialog id="dmenu" aria-labelledby="h1m"><button class="x" type="button" aria-label="Close">×</button><h2 id="h1m" tabindex="-1">Menu</h2><div class="grid" id="mgrid"></div><p class="legal"></p></dialog>
+<dialog id="dset" aria-labelledby="h1s"><button class="x" type="button" aria-label="Close">×</button><h2 id="h1s" tabindex="-1">Settings</h2><div id="slist"></div></dialog>
+<dialog id="dhat" aria-labelledby="h1h"><button class="x" type="button" aria-label="Close">×</button><h2 id="h1h" tabindex="-1">Wardrobe</h2><p class="small">Finish the Daily Dive several days in a row to unlock each hat.</p><div class="grid" id="hgrid"></div></dialog>
+<dialog id="dinfo" aria-labelledby="h1i"><button class="x" type="button" aria-label="Close">×</button><h2 id="h1i" tabindex="-1"></h2><div id="ibody"></div><p class="legal"></p></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>const QUESTIONS=/*DATA*/;</script>
+<script>/*JS*/</script>
+</body>
+</html>

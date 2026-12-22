@@ -18,4 +18,6 @@ Off-campus place names and addresses were checked against Overture Maps (Decembe
 
 `bank_clubs.py` has one master list of student clubs (WUSA directory via search results, WUSA Fall 2023 fair list, Warrior Recreation). `bank_aliases.py` maps everyday words to full answers, such as "rock climbing" to University of Waterloo Climbing Club.
 
+`bank_wide.py` widens the short prompts by joining answers from the other files, so every prompt has at least 15 answers. The one exception is the stream 8 co-op prompt, which has 11 because that is the full list.
+
 Fonts: Jersey 15 and DM Mono, both under the SIL Open Font License (licences in `src/fonts`).

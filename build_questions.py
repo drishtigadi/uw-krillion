@@ -415,7 +415,7 @@ TOO_CLEVER = {
  "honorary": ["Chris Hadfield (2014)", "Mike Lazaridis (2000)", "Bill Tutte (1987)"],
 }
 exec((R/"bank_more.py").read_text())   # the wider bank: adds to Q and TOO_CLEVER
-exec((R/"bank_extra.py").read_text()); exec((R/"bank_food.py").read_text()); exec((R/"bank_clubs.py").read_text()); exec((R/"bank_aliases.py").read_text())  # co-op, food by location, housing, clubs, sports, the city
+exec((R/"bank_extra.py").read_text()); exec((R/"bank_food.py").read_text()); exec((R/"bank_clubs.py").read_text()); exec((R/"bank_wide.py").read_text()); exec((R/"bank_aliases.py").read_text())  # co-op, food by location, housing, clubs, sports, the city
 OVER = json.loads((R/"src/tier-overrides.json").read_text()) if (R/"src/tier-overrides.json").exists() else {}   # written by apply_review.py
 def balance(A):   # keeps Common the smallest group: the first few listed stay Common and every rarer tier gets more
     n = len(A); k = max(1, min(6 if n < 100 else 10, (n - 5) // 5)); rank = sorted((a for a in A if a["t"] != 1), key=lambda a: a["t"])

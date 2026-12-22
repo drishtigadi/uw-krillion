@@ -190,7 +190,7 @@ const Scene = (() => {
     reset: () => { cam = null; loose = true; trail = []; depth = from = to = 0; moveT = 1; onDone = null; lines = []; tag = landed = null; },
     clear: () => { lines = []; tag = null; landed = null; },
     goto: (m, marks) => { depth = from = to = m; moveT = 1; cam = null; trail = marks || []; }, // picks up a saved dive
-    drop: ({ m, tiers, label, color, seconds, move, line, done }) => { from = depth; to = m; camFrom = cam; loose = false; flat = seconds === 3.4; lines = tiers; tag = { s: label, c: color }; landed = null; moveT = 0; moveD = calm.matches ? .5 : seconds; onMove = move; onLine = line; onDone = () => { tag = null; landed = { m }; trail.push({ m, c: color }); done(); }; },
+    drop: ({ m, tiers, label, color, seconds, even, move, line, done }) => { from = depth; to = m; camFrom = cam; loose = false; flat = even; lines = tiers; tag = { s: label, c: color }; landed = null; moveT = 0; moveD = calm.matches ? .5 : seconds; onMove = move; onLine = line; onDone = () => { tag = null; landed = { m }; trail.push({ m, c: color }); done(); }; },
     rest: () => { loose = true; landed = { m: depth }; },
     slam: (c, n) => { shake = Math.min(1, .25 + n / 90); wash = calm.matches ? null : { c, a: .32 }; },
     honk: () => { honkUntil = t + .7; },

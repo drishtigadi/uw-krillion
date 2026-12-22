@@ -293,7 +293,7 @@ for line in MORE.strip().splitlines():
     n, al = line.split("|"); extra_.setdefault(key(n) if "(" in n else bare(n), []).extend(x.strip() for x in al.split(";"))
 used_, added_ = set(), 0
 for q in Q:
-    if re.match(r"(honorary|leaders|h-(math|sci)$|l-|x-(uprof|found)|b-codes|p-codes|k-lingo)", q["id"]): continue
+    if re.match(r"(honorary|leaders|h-(math|sci|laws|new)$|l-|x-(uprof|found|people)|b-codes|p-codes|k-lingo)", q["id"]): continue
     own = {}
     for a in q["answers"]:
         for k in [key(a["n"]), bare(a["n"])] + [key(x) for x in a["a"]]: own.setdefault(k, a["n"])

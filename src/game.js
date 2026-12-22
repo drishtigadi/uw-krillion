@@ -18,7 +18,10 @@ function dailyRound(day) { // each group runs through all of its prompts before 
   const pick = [0, 1, 2, 3, 4, 5, 6].map(s => { const ids = QUESTIONS.filter(q => q.slot === s).sort((a, b) => a.id < b.id ? -1 : 1), n = ids.length; return shuffle(ids, s * 7919 + 17)[((day % n) + n) % n]; });
   return shuffle(pick, day * 104729 + 3);
 }
-const saved = () => { const d = load('daily', null); return d && d.day === dayNumber() && Array.isArray(d.results) ? d : null; };
+const saved = () => { const d = load('daily', null); return d && d.day === dayNumber() && Array.isArray(d.results) && fits(d) ? d : null; };
+// A saved dive keeps the prompts it began with. If an update removed one of them, today's dive starts over.
+const roundOf = d => d.ids ? d.ids.map(id => QUESTIONS.find(q => q.id === id)) : dailyRound(d.day);
+const fits = d => { const r = roundOf(d); return r.length === 7 && r.every(Boolean) && d.results.every((n, k) => n === null || r[k].answers.some(a => a.n === n)); };
 // ---- choosing prompts: one from each of the 7 slots, and nothing repeats until its slot runs out
 let seen = load('seen', {});
 function draw() {
@@ -103,14 +106,14 @@ function home() {
 function begin(m) {
   run++; clearInterval(timer); Sound.start(); mode = m; results = []; depth = 0; i = 0; Scene.reset(); hud(0); $('score').textContent = 0;
   if (m === 'daily') {
-    const d = saved(); today = dayNumber(); ROUND = dailyRound(today);
+    const d = saved(); today = dayNumber(); ROUND = d ? roundOf(d) : dailyRound(today);
     if (d) d.results.slice(0, 7).forEach((n, k) => { const a = ROUND[k].answers.find(x => x.n === n) || null, tier = a && TIERS[a.t]; results.push({ a, tier, pts: tier ? tier.pts : 0 }); });
     i = results.length; depth = points() * METRES_PER_POINT; hud(depth); $('score').textContent = points();
     if (i === ROUND.length) return over(); if (depth) { let m = 0; Scene.goto(depth, results.filter(r => r.pts).map(r => ({ m: m += r.pts * METRES_PER_POINT, c: tint(r.tier) }))); }
   } else ROUND = draw();
   state = 'wait'; show('play'); prompt();
 }
-const keep = () => { if (mode === 'daily') save('daily', { day: today, results: results.map(r => r.a ? r.a.n : null) }); };
+const keep = () => { if (mode === 'daily') save('daily', { day: today, ids: ROUND.map(q => q.id), results: results.map(r => r.a ? r.a.n : null) }); };
 function prompt() {
   const q = ROUND[i], id = run; state = 'wait'; pending = null; Scene.clear(); Sound.prompt(); pips(); layout();
   $('reveal').hidden = true; $('next').hidden = true; $('form').hidden = true; $('msg').textContent = ''; $('wait').hidden = false;
@@ -143,7 +146,7 @@ function dive(a) {
   clearInterval(timer); state = 'dive'; const id = run, tier = TIERS[a.t], start = depth, was = points(); depth += tier.pts * METRES_PER_POINT;
   $('guess').blur(); $('qpanel').hidden = true; $('form').hidden = true; $('msg').textContent = ''; layout(); Sound.launch();
   let short = a.n.replace(/ \(.*?\)$/, '');
-  Scene.drop({ m: depth, label: `“${short}” ▼`, color: tint(tier), seconds: [3.4, 3, 3, 3.3, 4.2, 4.6][a.t], move: hud,
+  Scene.drop({ m: depth, label: `“${short}” ▼`, color: tint(tier), seconds: [1.9, 1.6, 1.6, 1.8, 2.3, 2.6][a.t], even: a.t === 0, move: hud,
     tiers: TIERS.map((t, n) => ({ m: start + t.pts * METRES_PER_POINT, n: t.name, p: t.pts, c: tint(t), k: n })),
     line: l => { if (l.k < a.t) Sound.line(l.k); },
     done: () => { if (id !== run) return; results.push({ a, tier, pts: tier.pts }); keep(); Sound.land(a.t); Scene.slam(tint(tier), tier.pts); Scene.cheer(tint(tier), [6, 8, 14, 24, 40, 70][a.t]); countUp(was, points()); reveal(tier, `“${a.n}”`, `+${tier.pts} pts · sink ${fmt(tier.pts * METRES_PER_POINT)}m`, `${tier.line} You caught a ${tier.catch}.`); } });
